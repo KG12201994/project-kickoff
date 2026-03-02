@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Kickoff Framework</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; margin: 0; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5]">
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+
+        const verbs = ['Set up', 'Build', 'Fix', 'Organize', 'Complete', 'Research'];
+        const objects = ['system', 'process', 'template', 'workflow', 'infrastructure', 'study materials', 'documentation', 'workspace', 'integration', 'assessment prep', 'checklist', 'tracker', 'schedule'];
+        const tags = ['funeral-ops', 'school', 'IT', 'admin', 'personal', 'mind-matrix'];
+        const sessionsOptions = [
+            { value: '1 session', label: '1 session', desc: 'Single execution block' },
+            { value: '2-3 sessions', label: '2–3 sessions', desc: 'This week' },
+            { value: '6 sessions', label: '~6 sessions', desc: '1–2 weeks' },
+            { value: '18 sessions', label: '~18 sessions', desc: '3–5 weeks' },
+        ];
+        const timeOptions = ['10 min', '25 min', '60 min'];
+
+        function App() {
+            const [data, setData] = useState({
+                verb: '', object: '', tag: '', title: '', why: '', doneWhen: '', sessions: '',
+                nextTask: '', nextTaskTime: '', later: ['', '', '', '', ''],
+                waitingOn: '', followUpWho: '', checkAgainOn: '', afterDone: 'STOP', trigger: '', minVersion: ''
+            });
+            const [copied, setCopied] = useState(false);
+            const [showPatterns, setShowPatterns] = useState(false);
+
+            const u = (field, value) => setData(prev => ({ ...prev, [field]: value }));
+            const uLater = (i, v) => { const n = [...data.later]; n[i] = v; u('later', n); };
+
+            const copyMd = () => {
+                const l = data.later.filter(x => x.trim());
+                const md = `## ${data.title || [data.verb, data.object, data.tag ? '['+data.tag+']' : ''].filter(Boolean).join(' ')}
+**Why:** ${data.why || '—'}
+**Done when:** ${data.doneWhen || '—'}
+**Effort:** ${data.sessions || '—'}
+
+---
+### ⚡ Next Task
+**${data.nextTask || '—'}**
+Time: ${data.nextTaskTime || '—'}
+${l.length ? '\n### Later (notes only)\n' + l.map((x,i) => (i+1)+'. '+x).join('\n') : ''}
+${data.waitingOn || data.followUpWho ? '\n### Waiting On\n**Blocked by:** '+(data.waitingOn||'—')+'\n**Follow up with:** '+(data.followUpWho||'—')+'\n**Check again:** '+(data.checkAgainOn||'—') : ''}
+### After Done
+**${data.afterDone}**${data.afterDone === 'REPEAT' ? '\nTrigger: '+(data.trigger||'—')+'\nMinimum version: '+(data.minVersion||'—') : ''}`.trim();
+                navigator.clipboard.writeText(md);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            };
+
+            const titlePreview = [data.verb, data.object, data.tag ? '['+data.tag+']' : ''].filter(Boolean).join(' ');
+
+            const Card = ({ emoji, title, sub, children }) => (
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm mb-5 overflow-hidden">
+                    <div className="bg-gray-50 border-b border-gray-100 px-5 py-3">
+                        <div className="flex items-center gap-3">
+                            <span className="text-lg">{emoji}</span>
+                            <div>
+                                <h3 className="font-semibold text-gray-800 text-base leading-tight">{title}</h3>
+                                {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+                            </div>
+                        </div>
+                    </div>
+                    <div className="p-5 space-y-4">{children}</div>
+                </div>
+            );
+
+            const Pill = ({ active, onClick, children }) => (
+                <button onClick={onClick}
+                    className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors border ${active ? 'bg-blue-100 border-blue-200 text-blue-800' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                    {children}
+                </button>
+            );
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 font-sans text-gray-800">
+                    <div className="max-w-3xl mx-auto space-y-6">
+                        <div className="text-center space-y-1 mb-6">
+                            <h1 className="text-2xl font-bold text-gray-900">Project Kickoff</h1>
+                            <p className="text-gray-400 text-sm">Initiative-level. One project at a time.</p>
+                        </div>
+
+                        {/* Step 1 */}
+                        <Card emoji="✏️" title="Step 1 — Name It" sub="Pick a verb + object. This becomes an Initiative in your system.">
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wide">Verb</label>
+                                    <div className="flex flex-wrap gap-2">{verbs.map(v => <Pill key={v} active={data.verb===v} onClick={() => u('verb',v)}>{v}</Pill>)}</div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wide">Object</label>
+                                    <div className="flex flex-wrap gap-2">{objects.map(o => <Pill key={o} active={data.object===o} onClick={() => u('object',o)}>{o}</Pill>)}</div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wide">Domain tag (optional)</label>
+                                    <div className="flex flex-wrap gap-2">{tags.map(t => <Pill key={t} active={data.tag===t} onClick={() => u('tag', data.tag===t ? '' : t)}>[{t}]</Pill>)}</div>
+                                </div>
+                                {titlePreview.trim() && <div className="bg-gray-900 rounded-lg px-4 py-3 mt-2"><p className="text-white font-bold text-lg tracking-normal">{titlePreview}</p></div>}
+                                <div className="pt-1">
+                                    <label className="block text-xs font-bold text-gray-600 mb-1">Or write a custom title:</label>
+                                    <input type="text" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+                                        placeholder="e.g. Build Notion project template [mind-matrix]" value={data.title} onChange={e => u('title', e.target.value)} />
+                                </div>
+                            </div>
+                        </Card>
+
+                        {/* Step 2 */}
+                        <Card emoji="💡" title="Step 2 — Why It Matters" sub="If you can't finish this sentence, it might not be a real project yet.">
+                            <textarea className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none min-h-[80px] resize-y text-sm"
+                                placeholder="I'm doing this because..." value={data.why} onChange={e => u('why', e.target.value)} />
+                        </Card>
+
+                        {/* Step 3 */}
+                        <Card emoji="🏁" title='Step 3 — Define "Done"' sub="Write a finish line that's true or false. No ambiguity.">
+                            <div>
+                                <button onClick={() => setShowPatterns(!showPatterns)}
+                                    className="flex items-center gap-1 text-xs text-blue-600 font-medium mb-3 hover:text-blue-700">
+                                    <span className={`inline-block transition-transform ${showPatterns ? 'rotate-180' : ''}`}>▾</span>
+                                    {showPatterns ? 'Hide' : 'Show'} patterns to steal
+                                </button>
+                                {showPatterns && (
+                                    <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-3 text-xs text-blue-800">
+                                        <ul className="space-y-1 list-disc pl-4 opacity-80">
+                                            <li>Done when I <strong>submit</strong> and <strong>save proof</strong></li>
+                                            <li>Done when I <strong>set up</strong> and <strong>test it with one real item</strong></li>
+                                            <li>Done when I can <strong>do X</strong> in under <strong>Y</strong> minutes</li>
+                                            <li>Done when the template is <strong>built, tested, and I didn't need to ask how it works</strong></li>
+                                            <li>Done when these 3 things are true: 1) _ 2) _ 3) _</li>
+                                        </ul>
+                                    </div>
+                                )}
+                                <label className="block text-xs font-bold text-gray-600 mb-1">DONE WHEN:</label>
+                                <textarea className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none min-h-[64px] text-sm"
+                                    placeholder="..." value={data.doneWhen} onChange={e => u('doneWhen', e.target.value)} />
+                            </div>
+                        </Card>
+
+                        {/* Step 4 */}
+                        <Card emoji="📦" title="Step 4 — Size the Effort" sub="Rough estimate. 1 session = one execution block (25–60 min).">
+                            <div className="grid grid-cols-2 gap-3">
+                                {sessionsOptions.map(opt => (
+                                    <button key={opt.value} onClick={() => u('sessions', opt.value)}
+                                        className={`flex flex-col p-3 rounded-lg border text-left transition-all ${data.sessions===opt.value ? 'border-blue-500 bg-blue-50 ring ring-blue-500' : 'border-gray-200 bg-white hover:border-blue-300'}`}>
+                                        <span className="font-semibold text-gray-800 text-sm">{opt.label}</span>
+                                        <span className="text-xs text-gray-400">{opt.desc}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </Card>
+
+                        {/* Divider */}
+                        <div className="flex items-center gap-3 py-3">
+                            <div className="flex-1 h-px bg-gray-300"></div>
+                            <span className="text-sm font-bold uppercase tracking-wide text-gray-700">⚡ Execution</span>
+                            <div className="flex-1 h-px bg-gray-300"></div>
+                        </div>
+
+                        {/* Step 5 */}
+                        <Card emoji="▶️" title="Step 5 — Next Task">
+                            <div className="space-y-4">
+                                <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs text-amber-800 font-medium">
+                                    This is the ONLY task that exists right now. Everything else is noise.
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-600 mb-1">NEXT TASK (verb + object + where/tool):</label>
+                                    <input type="text" className="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm"
+                                        placeholder="e.g. Open Notion and create the Project template page" value={data.nextTask} onChange={e => u('nextTask', e.target.value)} />
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-medium text-gray-400 mb-2">Time estimate:</label>
+                                    <div className="flex gap-2">
+                                        {timeOptions.map(t => (
+                                            <button key={t} onClick={() => u('nextTaskTime', t)}
+                                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all border ${data.nextTaskTime===t ? 'bg-blue-500 border-blue-600 text-white shadow-sm' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}`}>
+                                                {t}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+
+                        {/* Step 6 */}
+                        <Card emoji="📝" title="Step 6 — Later (Plain Text)" sub="Breadcrumbs for future-you. Do NOT create tasks for these.">
+                            <div className="space-y-2">
+                                {data.later.map((item, i) => (
+                                    <div key={i} className="flex items-center gap-3">
+                                        <span className="text-gray-300 font-mono text-xs w-4 text-right">{i+1}.</span>
+                                        <input type="text" className="flex-1 p-2 bg-transparent border-b border-gray-200 focus:border-blue-500 outline-none text-sm"
+                                            value={item} onChange={e => uLater(i, e.target.value)} />
+                                    </div>
+                                ))}
+                            </div>
+                        </Card>
+
+                        {/* Step 7 */}
+                        <Card emoji="⏸️" title="Step 7 — Waiting On" sub="Only fill if you're blocked on someone or something.">
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-600 mb-1">BLOCKED BY:</label>
+                                        <input type="text" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                                            placeholder="e.g. Waiting on signed contract" value={data.waitingOn} onChange={e => u('waitingOn', e.target.value)} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-gray-600 mb-1">FOLLOW UP WITH:</label>
+                                        <input type="text" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm"
+                                            placeholder="e.g. Mark, Logan, Dad" value={data.followUpWho} onChange={e => u('followUpWho', e.target.value)} />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-600 mb-1">CHECK AGAIN ON:</label>
+                                    <input type="date" className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm text-gray-700"
+                                        value={data.checkAgainOn} onChange={e => u('checkAgainOn', e.target.value)} />
+                                </div>
+                            </div>
+                        </Card>
+
+                        {/* Step 8 */}
+                        <Card emoji="🔄" title="Step 8 — After Done">
+                            <div className="space-y-4">
+                                <div className="flex gap-3">
+                                    <button onClick={() => u('afterDone', 'STOP')}
+                                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-1.5 ${data.afterDone==='STOP' ? 'border-red-400 bg-red-50 text-red-700' : 'border-gray-200 bg-white text-gray-400 hover:border-red-200'}`}>
+                                        <div className={`w-3 h-3 rounded-sm ${data.afterDone==='STOP' ? 'bg-red-500' : 'bg-gray-300'}`}></div>
+                                        <span className="font-bold text-sm">STOP</span>
+                                        <span className="text-xs opacity-70">One-time — archive when done</span>
+                                    </button>
+                                    <button onClick={() => u('afterDone', 'REPEAT')}
+                                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-1.5 ${data.afterDone==='REPEAT' ? 'border-green-400 bg-green-50 text-green-700' : 'border-gray-200 bg-white text-gray-400 hover:border-green-200'}`}>
+                                        <div className={`w-3 h-3 rounded-full border-2 ${data.afterDone==='REPEAT' ? 'border-green-500 border-t-transparent animate-spin' : 'border-gray-300'}`}></div>
+                                        <span className="font-bold text-sm">REPEAT</span>
+                                        <span className="text-xs opacity-70">Becomes ongoing</span>
+                                    </button>
+                                </div>
+                                {data.afterDone === 'REPEAT' && (
+                                    <div className="bg-green-50 border border-green-100 rounded-lg p-4 space-y-3">
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-600 mb-1">Trigger:</label>
+                                            <input type="text" className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                                                placeholder="e.g. Every Sunday evening" value={data.trigger} onChange={e => u('trigger', e.target.value)} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-gray-600 mb-1">Minimum version (bad day edition):</label>
+                                            <input type="text" className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                                                placeholder="e.g. Just review the top 3 priorities" value={data.minVersion} onChange={e => u('minVersion', e.target.value)} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </Card>
+
+                        {/* Export */}
+                        <div className="pt-2 pb-10 flex justify-center">
+                            <button onClick={copyMd}
+                                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-bold text-white transition-all shadow-sm hover:shadow-md ${copied ? 'bg-green-500' : 'bg-gray-900 hover:bg-gray-800'}`}>
+                                {copied ? '✓ Copied!' : '📋 Copy for Notion'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
